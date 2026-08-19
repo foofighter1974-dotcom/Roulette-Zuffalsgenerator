@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Roulette Zufallsgenerator</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 0%, #1f5a35 0, #0b2918 38%, #041009 78%, #020604 100%);
+    color: white; font-family: system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden;
+  }
+  .app { width: min(94vw, 520px); text-align: center; padding: 18px; }
+  h1 { margin: 0 0 14px; font-size: clamp(24px, 7vw, 36px); }
+  .wheel-wrap { position: relative; width: min(55vw, 255px); aspect-ratio: 1; margin: -10px auto 22px; }
+  .wheel {
+    width: 100%; height: 100%; border-radius: 50%; position: relative;
+    border: 10px solid #d5a936; box-shadow: 0 0 0 4px #5d4212, 0 14px 35px #000b, 0 0 16px #d5a93633;
+    background: #111;
+    transition: transform 4s cubic-bezier(.12,.72,.18,1);
+  }
+  .wheel::after {
+    content:""; position:absolute; inset: 24%; border-radius:50%;
+    background: radial-gradient(circle, #d5b04f 0 7%, #8e6c25 8% 11%, #151515 12% 100%);
+    border: 5px solid #b48b32;
+    box-shadow: inset 0 0 0 3px #33260e;
+  }
+  .pointer {
+    position:absolute; z-index:4; top:-4px; left:50%; transform:translateX(-50%);
+    width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent;
+    border-bottom:28px solid #fff; filter:drop-shadow(0 2px 2px #000);
+  }
+  .numbers { position:absolute; inset:0; border-radius:50%; }
+  .num {
+    position:absolute; left:50%; top:50%; width:25px; height:25px; margin:-12.5px;
+    display:flex; align-items:center; justify-content:center; border-radius:50%;
+    font-weight:800; font-size:10px; border:2px solid #d8b85b;
+    transform: rotate(var(--a)) translateY(-118px) rotate(calc(-1 * var(--a)));
+  }
+  .red { background:#b51e2b; } .black { background:#111; } .green { background:#087b46; }
+  button {
+    border:0; border-radius:999px; padding:20px 28px; font-size:28px; min-width:240px; font-weight:800;
+    background:linear-gradient(#f5cf62 0%, #dca72d 48%, #a97618 100%); color:#090805; box-shadow:0 7px 0 #62430c, 0 0 18px #dca72d55, inset 0 2px 0 #fff2a6;
+    cursor:pointer; touch-action:manipulation;
+  }
+  button:active { transform:translateY(4px); box-shadow:0 3px 0 #61450f; }
+  button:disabled { opacity:.55; }
+  .result { min-height:125px; margin-top:18px; }
+  .result .label { opacity:.75; font-size:15px; letter-spacing:2px; margin-bottom:8px; }
+  .result .value {
+    font-size:44px; font-weight:900; line-height:1.05;
+    display:flex; justify-content:center; gap:10px; flex-wrap:wrap;
+  }
+  .win-number {
+    min-width:58px; padding:7px 12px; border-radius:14px;
+    border:2px solid #d8b85b; box-shadow:0 4px 12px #0008;
+    font-size:52px;
+  }
+  .hint { opacity:.55; font-size:13px; margin-top:9px; }
+  .result .win-number {
+    min-width:100px; min-height:78px; padding:5px 18px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:52px; font-weight:950;
+    border-width:3px;
+    box-shadow:0 8px 24px #000b, inset 0 0 12px #ffffff12;
+  }
+
+  .app {
+    width:min(96vw, 520px);
+    text-align:center;
+    padding:18px 12px 20px;
+  }
+  .spin-row {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-top:0;
+  }
+  .spin-row button {
+    flex:1;
+    max-width:430px;
+  }
+  .chevron {
+    color:#e7b52f;
+    font-size:52px;
+    line-height:1;
+    font-weight:900;
+    text-shadow:0 2px 8px #000, 0 0 8px #d99b18;
+    width:34px;
+  }
+  .result {
+    min-height:170px;
+    margin-top:24px;
+  }
+  .section-title {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    color:#e8b62f;
+    font-size:16px;
+    font-weight:800;
+    letter-spacing:2px;
+    margin-bottom:16px;
+    text-shadow:0 2px 5px #000;
+  }
+  .section-title span {
+    height:1px;
+    width:70px;
+    background:linear-gradient(90deg, transparent, #e8b62f);
+  }
+  .section-title span:last-child {
+    background:linear-gradient(90deg, #e8b62f, transparent);
+  }
+  .result .value {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    flex-wrap:nowrap;
+  }
+  .result .win-number {
+    min-width:120px;
+    width:120px;
+    height:112px;
+    padding:4px 12px;
+    border-radius:20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(145deg,#171717,#050505);
+    border:3px solid #e9b62e;
+    color:#f6c443;
+    font-size:64px;
+    font-weight:950;
+    text-shadow:0 2px 3px #6e4200, 0 0 8px #f0b62c88;
+    box-shadow:
+      0 8px 22px #000b,
+      inset 0 0 18px #ffffff0b,
+      0 0 10px #dba72c55;
+  }
+  .cross-arrow {
+    color:#efb62d;
+    font-size:50px;
+    line-height:1;
+    font-weight:900;
+    text-shadow:0 2px 5px #000, 0 0 8px #e4a51f;
+    flex:0 0 auto;
+  }
+  .hint {
+    color:#48b94f;
+    opacity:1;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:1.5px;
+    margin-top:16px;
+    text-shadow:0 2px 5px #000;
+  }
+
+.table-box {
+  margin: 20px auto;
+  width: 90%;
+  background: #111;
+  border: 2px solid #e8b62f;
+  border-radius: 16px;
+  padding: 12px;
+}
+.table-box table {
+  width: 100%;
+  border-collapse: collapse;
+  color: white;
+}
+.table-box th, .table-box td {
+  padding: 10px;
+  border-bottom: 1px solid #555;
+}
+
+</style>
+
+<style>
+.page2 {
+  position:fixed; inset:0; background:radial-gradient(circle at 50% 0%, #244f7a, #06121f 75%);
+  color:white; display:flex; align-items:center; justify-content:center;
+  transform:translateX(100%); transition:transform .35s ease; z-index:10;
+  font-family:system-ui,-apple-system,Segoe UI,sans-serif;
+}
+.page2.show { transform:translateX(0); }
+.page2 h2 { font-size:34px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <div id="wheel" class="wheel"><div id="numbers" class="numbers"></div></div>
+  </div>
+  <div class="spin-row">
+    <span class="chevron">»</span>
+    <button id="spin">DREHEN</button>
+    <span class="chevron">«</span>
+  </div>
+  <div class="result">
+    <div class="section-title"><span></span>ERMITTELTE ZAHLEN<span></span></div>
+    <div id="result" class="value">
+      <span class="win-number black">–</span>
+      <span class="cross-arrow">↔</span>
+      <span class="win-number black">–</span>
+    </div>
+    <div id="hint" class="hint">TIPPE AUF „DREHEN“</div>
+    <div id="profit" class="hint">GEWINNSUMME: 0€</div>
+  </div>
+</div>
+
+<script>
+const wheel = document.getElementById('wheel');
+const numbers = document.getElementById('numbers');
+const button = document.getElementById('spin');
+const result = document.getElementById('result');
+const hint = document.getElementById('hint');
+
+const reds = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const sequence = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+
+sequence.forEach((n, i) => {
+  const el = document.createElement('div');
+  el.className = 'num ' + (n === 0 ? 'green' : reds.has(n) ? 'red' : 'black');
+  el.textContent = n;
+  el.style.setProperty('--a', `${i * (360 / sequence.length)}deg`);
+  numbers.appendChild(el);
+});
+
+let rotation = 0;
+let spinning = false;
+let totalProfit = 0;
+let totalSpins = 0;
+
+/* Zustand dauerhaft im Browser speichern */
+const STORAGE_KEY = 'roulette_zufallsgenerator_v2';
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      totalProfit,
+      totalSpins,
+      rotation,
+      resultHTML: result.innerHTML,
+      hint: hint.textContent,
+      profit: document.getElementById('profit')?.textContent || '',
+      profit2: document.getElementById('profitPage2')?.textContent || '',
+      dateTime: document.getElementById('dateTimePage2')?.textContent || '-'
+    }));
+  } catch (e) {}
+}
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!s) return;
+
+    totalProfit = Number(s.totalProfit) || 0;
+    totalSpins = Number(s.totalSpins) || 0;
+    rotation = Number(s.rotation) || 0;
+
+    if (s.resultHTML) result.innerHTML = s.resultHTML;
+    if (s.hint) hint.textContent = s.hint;
+
+    const p = document.getElementById('profit');
+    const p2 = document.getElementById('profitPage2');
+    const dt = document.getElementById('dateTimePage2');
+    const c = document.getElementById('spinCountPage2');
+
+    if (p) p.textContent = s.profit || `GEWINNSUMME: ${totalProfit}€`;
+    if (p2) p2.textContent = s.profit2 || `${totalProfit}€`;
+    if (dt) dt.textContent = s.dateTime || '-';
+    if (c) c.textContent = totalSpins;
+
+    wheel.style.transform = `rotate(${rotation}deg)`;
+  } catch (e) {}
+}
+
+window.addEventListener('load', loadState);
+window.addEventListener('pagehide', saveState);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveState();
+});
+
+button.addEventListener('click', () => {
+  if (spinning) return;
+  spinning = true;
+  totalSpins++;
+  const counter = document.getElementById('spinCountPage2');
+  if (counter) counter.textContent = totalSpins;
+  const dateTime = document.getElementById('dateTimePage2');
+  if (dateTime) dateTime.textContent = new Date().toLocaleString('de-DE');
+  button.disabled = true;
+  result.textContent = '…';
+  hint.textContent = 'Der Kessel dreht sich';
+
+  const index = Math.floor(Math.random() * sequence.length);
+  const targetAngle = index * (360 / sequence.length);
+  const currentMod = ((rotation % 360) + 360) % 360;
+  const correction = (360 - currentMod - targetAngle + 360) % 360;
+  rotation += 360 * (5 + Math.floor(Math.random() * 3)) + correction;
+
+  wheel.style.transform = `rotate(${rotation}deg)`;
+
+  setTimeout(() => {
+    // Die drei intern ermittelten Gewinnpositionen bleiben unsichtbar.
+    // Angezeigt werden stattdessen die beiden gewünschten Kreuzzahlen.
+    //
+    // Beispiel gemäß gewünschter Logik:
+    // intern: 12, gegenüber 11 und 30 -> Anzeige: 21 und 20.
+    const n = sequence[index];
+    const opposite1 = sequence[(index + 18) % sequence.length];
+    const opposite2 = sequence[(index + 19) % sequence.length];
+
+    // Kreuzregel:
+    // Aus der Hauptzahl und ihrer gegenüberliegenden Konstellation
+    // werden die beiden anzuzeigenden Kreuzzahlen bestimmt.
+    // Die konkrete Zuordnung ist hier als Kessel-Positionen definiert.
+    const crossAIndex = (index + 9) % sequence.length;
+    const crossBIndex = (index + 27) % sequence.length;
+    const crossA = sequence[crossAIndex];
+    const crossB = sequence[crossBIndex];
+
+    result.innerHTML = [crossA, crossB].map(value => {
+      const cls = value === 0 ? 'green' : reds.has(value) ? 'red' : 'black';
+      return `<span class="win-number ${cls}">${value}</span>`;
+    }).join('');
+
+    totalProfit += 2;
+     document.getElementById('profit').textContent = `GEWINNSUMME: ${totalProfit}€`;
+      const profit2 = document.getElementById('profitPage2');
+      if (profit2) profit2.textContent = `${totalProfit}€`;
+     hint.textContent = 'Die Kreuzpositionen des Kessels';
+    saveState();
+    spinning = false;
+    button.disabled = false;
+  }, 4050);
+});
+</script>
+<div id="page2" class="page2"><div class="table-box">
+  <table>
+    <tr>
+      <th>Anzahl der Drehungen</th>
+      <td id="spinCountPage2">0</td>
+    </tr>
+    <tr>
+      <th>Gewinnsumme</th>
+      <td id="profitPage2">0€</td>
+    </tr>
+    <tr>
+      <th>Letzte Drehung</th>
+      <td id="dateTimePage2">-</td>
+    </tr>
+  </table>
+</div></div>
+<script>
+let startX = 0;
+let endX = 0;
+const page2 = document.getElementById('page2');
+document.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
+document.addEventListener('touchend', e => {
+  endX = e.changedTouches[0].clientX;
+  if (startX - endX > 80) page2.classList.add('show');
+  if (endX - startX > 80) page2.classList.remove('show');
+});
+</script>
+
+
+</body>
+</html>
